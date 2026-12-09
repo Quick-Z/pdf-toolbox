@@ -4,6 +4,8 @@
 
 纯静态页面，零构建，可以直接部署到 Cloudflare Pages。
 
+在线地址：<https://pdftoolbox.dpdns.org>
+
 ## 功能
 
 - **合并**：按列表顺序把多个 PDF 合成一个，支持上移 / 下移调整顺序。
