@@ -46,3 +46,8 @@ npx wrangler pages deploy . --project-name pdf-toolbox
 ```sh
 node tests/pdf.test.cjs
 ```
+
+## 更多工具
+
+- [设备测试](https://devicecheck.dpdns.org/)
+- [换算小工具](https://quickconvert.dpdns.org/)
