@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF 工具箱 · 合并 / 拆分 / 旋转 / 水印 / 页码</title>
+<meta name="description" content="纯浏览器的 PDF 工具箱：合并、拆分、提取页面、旋转、加水印、加页码，可选按页打包成 zip。文件不上传。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23d93d42'/%3E%3Ctext x='50' y='68' font-size='40' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3EPDF%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="site-header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">PDF</span>
+      <div>
+        <h1>PDF 工具箱</h1>
+        <p class="tagline">合并 · 拆分 · 旋转 · 水印 · 页码，全程在本机处理</p>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- 文件 -->
+    <section class="card">
+      <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="选择或拖入 PDF 文件">
+        <svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M28 6H14a4 4 0 0 0-4 4v28a4 4 0 0 0 4 4h20a4 4 0 0 0 4-4V16z"/>
+          <path d="M28 6v10h10"/>
+          <path d="M24 34V22m0 0-5 5m5-5 5 5"/>
+        </svg>
+        <p class="drop-title">拖入 PDF，或点击选择</p>
+        <p class="hint">可以一次选多个。加密的 PDF 需要先去掉密码。</p>
+        <input type="file" id="file-input" accept="application/pdf,.pdf" multiple hidden>
+      </div>
+
+      <div id="file-area" hidden>
+        <div class="card-head">
+          <h2>文件 <span class="muted" id="file-summary"></span></h2>
+          <button type="button" class="ghost small" id="add-more">继续添加</button>
+        </div>
+        <ol class="file-list" id="file-list"></ol>
+      </div>
+    </section>
+
+    <!-- 操作 -->
+    <section class="card">
+      <div class="card-head"><h2>选择操作</h2></div>
+      <div class="ops" id="ops" role="tablist" aria-label="操作类型">
+        <button type="button" role="tab" data-op="merge" aria-selected="true">合并</button>
+        <button type="button" role="tab" data-op="extract" aria-selected="false">提取页面</button>
+        <button type="button" role="tab" data-op="split" aria-selected="false">按页拆分</button>
+        <button type="button" role="tab" data-op="rotate" aria-selected="false">旋转</button>
+        <button type="button" role="tab" data-op="watermark" aria-selected="false">加水印</button>
+        <button type="button" role="tab" data-op="pagenumbers" aria-selected="false">加页码</button>
+      </div>
+
+      <div class="op-panel" id="op-merge">
+        <p class="hint">按上面的顺序把全部文件合成一个 PDF。可以用文件右侧的 ↑ ↓ 调整顺序。</p>
+      </div>
+
+      <div class="op-panel" id="op-extract" hidden>
+        <label class="label" for="op-range">要保留的页码</label>
+        <input id="op-range" type="text" placeholder="例如 1-3,5,8-10" autocomplete="off" spellcheck="false">
+        <p class="hint" id="range-hint">共 0 页</p>
+      </div>
+
+      <div class="op-panel" id="op-split" hidden>
+        <p class="hint">每一页会拆成一个单独的 PDF，最后打包成 zip 下载。最多支持 200 页。</p>
+      </div>
+
+      <div class="op-panel" id="op-rotate" hidden>
+        <label class="label" for="op-rotate-angle">旋转角度</label>
+        <select id="op-rotate-angle">
+          <option value="90" selected>顺时针 90°</option>
+          <option value="180">180°</option>
+          <option value="270">顺时针 270°（逆时针 90°）</option>
+        </select>
+        <p class="hint">会在原有旋转角度上继续旋转，不会丢失内容。</p>
+      </div>
+
+      <div class="op-panel" id="op-watermark" hidden>
+        <div class="form-grid">
+          <div class="span-2">
+            <label class="label" for="op-wm-text">水印文字</label>
+            <input id="op-wm-text" type="text" value="内部资料" maxlength="40" autocomplete="off">
+          </div>
+          <div>
+            <label class="label" for="op-wm-size">字号</label>
+            <input id="op-wm-size" type="number" value="42" min="8" max="200">
+          </div>
+          <div>
+            <label class="label" for="op-wm-color">颜色</label>
+            <input id="op-wm-color" type="color" value="#888888">
+          </div>
+          <div>
+            <label class="label" for="op-wm-rotate">倾斜</label>
+            <select id="op-wm-rotate">
+              <option value="0">不倾斜</option>
+              <option value="30">30°</option>
+              <option value="45" selected>45°</option>
+              <option value="90">90°</option>
+            </select>
+          </div>
+          <div>
+            <label class="label" for="op-wm-opacity">不透明度 <output id="op-wm-opacity-out">16%</output></label>
+            <input id="op-wm-opacity" type="range" min="4" max="60" value="16">
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="op-wm-tile" checked> 平铺整页（取消则只在页面中心放一处）</label>
+      </div>
+
+      <div class="op-panel" id="op-pagenumbers" hidden>
+        <div class="form-grid">
+          <div>
+            <label class="label" for="op-pn-position">位置</label>
+            <select id="op-pn-position">
+              <option value="bottom-center" selected>底部居中</option>
+              <option value="bottom-right">底部靠右</option>
+              <option value="bottom-left">底部靠左</option>
+              <option value="top-center">顶部居中</option>
+              <option value="top-right">顶部靠右</option>
+              <option value="top-left">顶部靠左</option>
+            </select>
+          </div>
+          <div>
+            <label class="label" for="op-pn-format">格式</label>
+            <select id="op-pn-format">
+              <option value="n/N" selected>1 / 12</option>
+              <option value="n">1</option>
+              <option value="page">第 1 页</option>
+              <option value="page/N">第 1 页 / 共 12 页</option>
+            </select>
+          </div>
+          <div>
+            <label class="label" for="op-pn-start">起始数字</label>
+            <input id="op-pn-start" type="number" value="1" min="0" max="99999">
+          </div>
+          <div>
+            <label class="label" for="op-pn-size">字号</label>
+            <input id="op-pn-size" type="number" value="10" min="6" max="40">
+          </div>
+          <div>
+            <label class="label" for="op-pn-margin">边距</label>
+            <input id="op-pn-margin" type="number" value="24" min="0" max="120">
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="op-pn-skipfirst"> 首页不加页码</label>
+      </div>
+    </section>
+
+    <!-- 执行 -->
+    <section class="card action-card">
+      <button type="button" class="btn big" id="run">生成 PDF</button>
+      <p class="hint">文件只在浏览器里处理，不会上传到任何服务器。</p>
+
+      <div class="result" id="result" hidden>
+        <div class="result-info">
+          <strong id="result-name"></strong>
+          <span class="muted" id="result-size"></span>
+        </div>
+        <a class="btn" id="result-download" download>下载</a>
+      </div>
+
+      <p class="error" id="error" role="alert" hidden></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>本地处理，文件不离开你的电脑。</p>
+  </footer>
+</div>
+
+<script src="lib/pdf-lib.min.js"></script>
+<script src="lib/fflate.min.js"></script>
+<script src="pdf-core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
